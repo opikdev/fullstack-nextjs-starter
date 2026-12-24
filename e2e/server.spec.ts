@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { anyFreePort } from '../scripts/postgres.ts';
 import { expect, expectAccessible, test } from './fixtures';
 
 test('sends security headers on every page', async ({ request }) => {
@@ -40,10 +41,12 @@ test('has accessible public pages', async ({ page }) => {
   }
 });
 
-test('stops at startup when a setting is missing', () => {
+test('stops at startup when a setting is missing', async () => {
+  // Next.js reads port 0 as 3000, which may be taken.
+  const port = await anyFreePort();
   const { status, stderr } = spawnSync('node', ['server.js'], {
     cwd: '.next/standalone',
-    env: { PATH: process.env.PATH, NODE_ENV: 'production', PORT: '0' },
+    env: { PATH: process.env.PATH, NODE_ENV: 'production', PORT: String(port) },
     encoding: 'utf8',
     timeout: 20_000,
   });

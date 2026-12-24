@@ -1,6 +1,9 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { expect, test } from '@playwright/test';
+import { expect as baseExpect, test } from '@playwright/test';
+
+// The first visit to a page compiles it, which can take several seconds.
+const expect = baseExpect.configure({ timeout: 30_000 });
 
 test('pnpm dev starts with its own database and email inbox, and stops cleanly', async ({
   page,
@@ -27,12 +30,16 @@ test('pnpm dev starts with its own database and email inbox, and stops cleanly',
     });
 
     await page.goto(`${url}/sign-in`);
+    // Tries again only if the click came before the page was ready for it.
     await expect(async () => {
       await page.getByLabel('Email').fill('demo@example.com');
       await page.getByLabel('Password').fill('demo-password-123');
-      await page.getByRole('button', { name: 'Sign in' }).click();
-      await expect(page.getByRole('heading', { name: 'Your notes' })).toBeVisible();
+      await Promise.all([
+        page.waitForRequest('**/api/auth/sign-in/email', { timeout: 3_000 }),
+        page.getByRole('button', { name: 'Sign in' }).click(),
+      ]);
     }).toPass();
+    await expect(page.getByRole('heading', { name: 'Your notes' })).toBeVisible();
     for (const path of ['/', '/sign-up', '/forgot-password', '/reset-password', '/settings']) {
       await page.goto(url + path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
