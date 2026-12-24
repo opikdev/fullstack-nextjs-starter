@@ -7,6 +7,10 @@ test('pnpm dev starts with its own database and email inbox, and stops cleanly',
 }) => {
   test.setTimeout(120_000);
   const { DATABASE_URL: _url, PORT: _port, NODE_ENV: _env, ...env } = process.env;
+  const problems: string[] = [];
+  page.on('console', (message) => {
+    if (['error', 'warning'].includes(message.type())) problems.push(message.text());
+  });
   const dev = spawn(process.execPath, ['scripts/dev.ts'], { env: env as NodeJS.ProcessEnv });
   const exited = once(dev, 'exit');
   try {
@@ -29,8 +33,13 @@ test('pnpm dev starts with its own database and email inbox, and stops cleanly',
       await page.getByRole('button', { name: 'Sign in' }).click();
       await expect(page.getByRole('heading', { name: 'Your notes' })).toBeVisible();
     }).toPass();
+    for (const path of ['/', '/sign-up', '/forgot-password', '/reset-password', '/settings']) {
+      await page.goto(url + path);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    }
     await page.goto(`${url}/dev/emails`);
     await expect(page.getByRole('heading', { name: 'Local inbox' })).toBeVisible();
+    expect(problems).toEqual([]);
   } finally {
     dev.kill('SIGTERM');
   }

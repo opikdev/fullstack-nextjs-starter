@@ -172,7 +172,7 @@ export function ChangePasswordForm() {
     () => setVersion((current) => current + 1),
   );
   return (
-    <form {...form} key={version} className={formClass}>
+    <form key={version} {...form} className={formClass}>
       <FormError>{formError}</FormError>
       {version > 0 && (
         <Alert role="status">Password changed. Your other devices are signed out.</Alert>
