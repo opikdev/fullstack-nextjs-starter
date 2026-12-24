@@ -6,7 +6,7 @@ import { signIn, signUp } from '../helpers';
 let cookie = '';
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ cookie }) }));
 vi.mock('next/cache', () => ({ refresh: vi.fn() }));
-vi.mock('@/lib/email', { spy: true });
+vi.mock('@/lib/email', () => ({ sendEmailLater: vi.fn() }));
 
 let ada = '';
 let eve = '';
