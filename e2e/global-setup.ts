@@ -3,22 +3,12 @@ import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SMTPServer } from 'smtp-server';
-import { startPostgres } from '../scripts/postgres.ts';
+import { anyFreePort, startPostgres } from '../scripts/postgres.ts';
 
 const server = '.next/standalone';
-
-async function freePort(): Promise<number> {
-  const probe = createServer().listen(0, '127.0.0.1');
-  await once(probe, 'listening');
-  const { port } = probe.address() as { port: number };
-  probe.close();
-  await once(probe, 'close');
-  return port;
-}
 
 async function startMailbox(folder: string) {
   let count = 0;
@@ -46,7 +36,7 @@ export default async function setup() {
   const mail = await mkdtemp(join(folder, 'mail-'));
   const postgres = await startPostgres(join(folder, 'postgres'), { durable: false });
   const { smtp, port: smtpPort } = await startMailbox(mail);
-  const port = await freePort();
+  const port = await anyFreePort();
   const url = `http://localhost:${port}`;
   const env = {
     PATH: process.env.PATH,

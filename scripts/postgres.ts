@@ -65,7 +65,7 @@ export async function isPortFree(port: number): Promise<boolean> {
   return true;
 }
 
-async function anyFreePort(): Promise<number> {
+export async function anyFreePort(): Promise<number> {
   const port = await listen(0, '127.0.0.1');
   if (!port) throw new Error('Could not find a free port');
   return port;
