@@ -17,7 +17,7 @@ import {
 
 let pageCookie = '';
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ cookie: pageCookie }) }));
-vi.mock('@/lib/email', { spy: true });
+vi.mock('@/lib/email', () => ({ sendEmailLater: vi.fn() }));
 
 const session = async (cookie: string) =>
   (await callAuth('/get-session', undefined, { cookie })).json();

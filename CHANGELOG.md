@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Fixed
+
+- Running the tests no longer clears the development inbox at `/dev/emails`, or fills it with test emails.
+
 ## [0.1.1] - 2026-12-24
 
 ### Fixed

@@ -1,5 +1,5 @@
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { randomUUID } from 'node:crypto';
+import { readdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { SMTPServer } from 'smtp-server';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -11,16 +11,12 @@ const email = {
   action: { label: 'Open', url: 'https://notes.example/?a=1&b=2' },
 };
 
-let folder = '';
-beforeEach(async () => {
+beforeEach(() => {
   vi.resetModules();
-  folder = await mkdtemp(join(tmpdir(), 'email-test-'));
-  vi.spyOn(process, 'cwd').mockReturnValue(folder);
 });
-afterEach(async () => {
+afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
-  await rm(folder, { recursive: true, force: true });
 });
 
 it('escapes text and links in the HTML version', async () => {
@@ -71,8 +67,16 @@ it('logs a failed delivery instead of failing the request', async () => {
 
 it('goes to a local folder when no server is set', async () => {
   const { sendEmail, outboxFolder } = await import('@/lib/email');
-  await rm(outboxFolder, { recursive: true, force: true });
-  await sendEmail(email);
-  const [file] = await readdir(outboxFolder);
-  expect(JSON.parse(await readFile(join(outboxFolder, file ?? ''), 'utf8'))).toMatchObject(email);
+  // The folder is the developer's own inbox, so this leaves the other emails alone.
+  const subject = `Test ${randomUUID()}`;
+  await sendEmail({ ...email, subject });
+  for (const name of await readdir(outboxFolder)) {
+    const file = join(outboxFolder, name);
+    const saved = await readFile(file, 'utf8');
+    if (!saved.includes(subject)) continue;
+    await rm(file);
+    expect(JSON.parse(saved)).toMatchObject({ ...email, subject });
+    return;
+  }
+  throw new Error('The email was not saved');
 });
