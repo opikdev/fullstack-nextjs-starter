@@ -53,7 +53,7 @@ Or select **Use this template** on GitHub. That copy keeps the name `fullstack-n
 | Run lint, types, tests, the build, and repo checks | `pnpm verify` |
 | Test the production build in a browser | `pnpm build && pnpm test:e2e` |
 | Create a migration after editing `src/db/schema.ts` | `pnpm db:generate --name <what_it_does>` |
-| Add a shadcn/ui component | `pnpm exec shadcn add <name>` |
+| Add a shadcn/ui component | `yes n \| pnpm exec shadcn add <name> --yes` |
 
 The browser tests need Chromium. Install it once with `pnpm exec playwright install chromium`, and stop `pnpm dev` before you run them.
 

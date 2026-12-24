@@ -6,7 +6,7 @@ Change `appName` in `src/lib/app.ts`, the description in `src/app/layout.tsx`, a
 
 ## Change the look
 
-Edit the colors, corner radius, and font in `src/app/globals.css`. The app follows the visitor's light or dark setting. Add more components with `pnpm exec shadcn add <name>`.
+Edit the colors, corner radius, and font in `src/app/globals.css`. The app follows the visitor's light or dark setting. Add more components with `yes n | pnpm exec shadcn add <name> --yes`. The `yes n` part keeps the components you already have.
 
 ## Add a feature
 

@@ -19,7 +19,7 @@ A production-ready Next.js app: accounts, Postgres, and email, with one command 
 | Run all gates | `pnpm verify` |
 | Test in a browser | `pnpm build && pnpm test:e2e`. Stop `pnpm dev` first |
 | Create a migration | `pnpm db:generate --name <what_it_does>` |
-| Add a UI component | `pnpm exec shadcn add <name>` |
+| Add a UI component | `yes n \| pnpm exec shadcn add <name> --yes` |
 
 ## Rules
 
