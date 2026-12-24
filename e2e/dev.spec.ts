@@ -1,0 +1,38 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { expect, test } from '@playwright/test';
+
+test('pnpm dev starts with its own database and email inbox, and stops cleanly', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const { DATABASE_URL: _url, PORT: _port, NODE_ENV: _env, ...env } = process.env;
+  const dev = spawn(process.execPath, ['scripts/dev.ts'], { env: env as NodeJS.ProcessEnv });
+  const exited = once(dev, 'exit');
+  try {
+    let output = '';
+    const url = await new Promise<string>((done, fail) => {
+      const read = (chunk: Buffer) => {
+        output += chunk;
+        const address = /App ready on (http:\/\/localhost:\d+)/.exec(output)?.[1];
+        if (address) done(address);
+      };
+      dev.stdout.on('data', read);
+      dev.stderr.on('data', read);
+      exited.then(() => fail(new Error(`pnpm dev exited early:\n${output}`)));
+    });
+
+    await page.goto(`${url}/sign-in`);
+    await expect(async () => {
+      await page.getByLabel('Email').fill('demo@example.com');
+      await page.getByLabel('Password').fill('demo-password-123');
+      await page.getByRole('button', { name: 'Sign in' }).click();
+      await expect(page.getByRole('heading', { name: 'Your notes' })).toBeVisible();
+    }).toPass();
+    await page.goto(`${url}/dev/emails`);
+    await expect(page.getByRole('heading', { name: 'Local inbox' })).toBeVisible();
+  } finally {
+    dev.kill('SIGTERM');
+  }
+  expect((await exited)[0]).toBe(0);
+});

@@ -1,0 +1,49 @@
+# Architecture
+
+One Next.js app serves the pages, the Server Actions, and the auth endpoints. Postgres is the only other service it needs. Email goes out over SMTP.
+
+## Where things live
+
+| Path | Holds |
+|---|---|
+| `src/app/(auth)/` | Sign-in, sign-up, and password reset pages |
+| `src/app/(app)/` | Pages that need a signed-in user |
+| `src/app/api/auth/` | Better Auth's endpoints |
+| `src/app/healthz/`, `src/app/readyz/` | Health checks. `readyz` also checks the database |
+| `src/app/dev/` | The email inbox for development. `*.dev.tsx` files aren't in production builds |
+| `src/features/auth/` | Auth settings, forms, and `requireUser()` |
+| `src/features/notes/` | The sample feature |
+| `src/components/` | Shared components. `ui/` comes from shadcn/ui |
+| `src/db/` | Schema, connection, migration runner, and demo data |
+| `src/lib/` | Settings, email, and small helpers |
+| `src/proxy.ts` | Redirects signed-out visitors before a page loads |
+
+## How a page loads
+
+1. Next.js sends the parts of the page that are the same for everyone right away. It prepared them at build time.
+2. `src/proxy.ts` redirects to `/sign-in` if a page in `(app)` is opened with no session cookie. This only saves a page load. It doesn't check that the cookie is real.
+3. Components inside `<Suspense>` run on the server for each request. They call a function in the feature's `data.ts`.
+4. That function calls `requireUser()`, which checks the session in the database, once per request. Without a valid session, it redirects to `/sign-in`.
+
+## How a change is saved
+
+1. A form calls a Server Action in the feature's `actions.ts`.
+2. The action checks the input with the Zod schema in `schema.ts`. If it's wrong, it returns the messages and what was typed.
+3. The function in `data.ts` finds the user and writes only that user's rows.
+4. `refresh()` updates the page.
+
+Next.js rejects Server Actions called from another site.
+
+## How sign-in works
+
+[Better Auth](https://www.better-auth.com) handles accounts, with its tables in `src/db/schema.ts`. Forms call its endpoints under `/api/auth/`, so its rate limits and origin checks apply.
+
+- New accounts confirm their email address before they can sign in.
+- Sessions last 7 days in the database, and renew with use. The cookie can't be read by scripts.
+- A password reset ends every session. Changing a password ends the other ones.
+- Sign-up and password reset answer the same way whether or not an account exists.
+- Each network can try to sign in 3 times in 10 seconds. Each account allows 10 wrong guesses in 15 minutes from anywhere, and a password reset lifts that limit.
+
+## Database users
+
+`app_owner` owns the tables and runs migrations. The app connects as `app_user`, which can read and write rows but can't change the schema.

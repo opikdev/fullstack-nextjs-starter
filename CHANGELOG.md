@@ -1,0 +1,14 @@
+# Changelog
+
+All notable changes to this project are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- Next.js app with a sample notes feature, built with Server Components and Server Actions.
+- Accounts with email confirmation, password reset, password changes, and sign-in limits.
+- `pnpm dev`, which starts the app with its own Postgres, demo data, and an email inbox, without Docker.
+- Postgres with Drizzle migrations, and separate owner and app users.
+- Docker image, Compose stack, and dev container.
+- Unit, integration, and browser tests with CI, security scans, and image releases.
