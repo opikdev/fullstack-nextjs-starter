@@ -77,6 +77,8 @@ export async function createAccount(page: Page, email = newEmail()): Promise<str
 }
 
 export async function expectAccessible(page: Page) {
+  // Next.js briefly removes the title while it refreshes a page after a save.
+  await expect(page).toHaveTitle(/./);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])).toEqual([]);
 }

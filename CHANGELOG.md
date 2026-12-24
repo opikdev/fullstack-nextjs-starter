@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Fixed
+
+- A browser test that sometimes failed because it checked a page while Next.js was replacing its title.
+
 ## [0.1.0] - 2026-12-24
 
 ### Added
