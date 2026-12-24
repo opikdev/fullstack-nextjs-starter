@@ -4,6 +4,8 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-24
+
 ### Added
 
 - Next.js app with a sample notes feature, built with Server Components and Server Actions.
