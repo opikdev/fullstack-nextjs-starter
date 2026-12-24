@@ -14,7 +14,11 @@ export interface User {
 export const getUser = cache(async (): Promise<User | null> => {
   // First, because it stops the build from running the rest without settings.
   const requestHeaders = await headers();
-  const session = await getAuth().api.getSession({ headers: requestHeaders });
+  const session = await getAuth().api.getSession({
+    headers: requestHeaders,
+    // KeepSignedIn renews it instead. A page would move the date in the database but not the cookie.
+    query: { disableRefresh: true },
+  });
   if (!session) return null;
   const { id, name, email } = session.user;
   return { id, name, email };

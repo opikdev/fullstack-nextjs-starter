@@ -8,9 +8,9 @@ A production-ready Next.js app with the UI and server together: pages render on 
 ## Features
 
 - **One command to run:** `pnpm dev` starts the app, its own Postgres, demo data, and an email inbox. No Docker, accounts, or settings file.
-- **Accounts that are finished:** sign-up with email confirmation, password reset, password changes, and sign-in limits, with [Better Auth](https://www.better-auth.com).
+- **Accounts that are finished:** sign-up by email link, password reset, password changes, and sign-in limits, with [Better Auth](https://www.better-auth.com).
 - **Current Next.js:** version 16 with Server Components, Server Actions, and pages that show at once while personal data loads.
-- **Private by default:** every query finds the signed-in user itself, so one user can't reach another's data. Tests enforce this.
+- **Private by default:** every query finds the signed-in user itself, so one user can't reach another's data. Tests try it with a second user.
 - **UI you own:** Tailwind CSS 4 and shadcn/ui components, with light and dark colors and accessibility tests.
 - **Safe database changes:** Drizzle migrations, and an app user that can't change the schema.
 - **Any email provider:** SMTP, so you can use the one you have.
@@ -30,7 +30,7 @@ pnpm dev
 
 Open <http://localhost:3000>, and sign in as `demo@example.com` with the password `demo-password-123`. If port 3000 is taken, `pnpm dev` uses the next free one and prints the address.
 
-To try your own account, sign up with any address. The confirmation email arrives at <http://localhost:3000/dev/emails>, not in a real inbox.
+To try your own account, sign up with any address. The email with your link arrives at <http://localhost:3000/dev/emails>, not in a real inbox.
 
 To run the production image instead, with only Docker installed, run `docker compose up --build --wait web`. Emails then arrive at <http://localhost:8025>.
 

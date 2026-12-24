@@ -1,4 +1,5 @@
 import {
+  choosePassword,
   createAccount,
   expect,
   expectAccessible,
@@ -22,6 +23,9 @@ test('creates an account, signs out, and returns to the page asked for', async (
   await expect(page).toHaveURL('/sign-in?next=%2Fsettings');
   await signIn(page, email);
   await expect(page.getByText(`Signed in as Ada (${email})`)).toBeVisible();
+  const renewal = page.waitForResponse((response) => response.url().endsWith('/get-session'));
+  await page.reload();
+  expect((await renewal).status()).toBe(200);
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Open your notes' })).toBeVisible();
 });
@@ -29,7 +33,7 @@ test('creates an account, signs out, and returns to the page asked for', async (
 test('never leaves the app after sign-in', async ({ page }) => {
   const email = await createAccount(page);
   await page.context().clearCookies();
-  await page.goto('/sign-in?next=//evil.example/notes');
+  await page.goto('/sign-in?next=/.//evil.example/notes');
   await signIn(page, email);
   await expect(page.getByRole('heading', { name: 'Your notes' })).toBeVisible();
 });
@@ -46,9 +50,7 @@ test('resets a forgotten password, once', async ({ page }) => {
 
   const link = await linkFrom(email, 'Reset your password');
   await page.goto(link);
-  await field(page, 'New password').fill('a-brand-new-password');
-  await page.getByRole('button', { name: 'Save new password' }).click();
-  await expect(page.getByText('Password saved. Sign in with it.')).toBeVisible();
+  await choosePassword(page, 'a-brand-new-password');
   await signIn(page, email, 'a-brand-new-password');
   await expect(page.getByRole('heading', { name: 'Your notes' })).toBeVisible();
 

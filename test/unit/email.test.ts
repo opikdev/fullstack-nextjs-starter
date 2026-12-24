@@ -66,7 +66,7 @@ it('logs a failed delivery instead of failing the request', async () => {
   const { sendEmailLater } = await import('@/lib/email');
   sendEmailLater(email);
   await vi.waitFor(() => expect(log).toHaveBeenCalled());
-  expect(log.mock.calls[0]?.[0]).toBe('Could not send "Hello":');
+  expect(log.mock.calls[0]?.[0]).toBe('Sending "Hello" failed:');
 });
 
 it('goes to a local folder when no server is set', async () => {

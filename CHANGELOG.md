@@ -7,7 +7,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ### Added
 
 - Next.js app with a sample notes feature, built with Server Components and Server Actions.
-- Accounts with email confirmation, password reset, password changes, and sign-in limits.
+- Accounts with sign-up by email link, password reset, password changes, and sign-in limits.
 - `pnpm dev`, which starts the app with its own Postgres, demo data, and an email inbox, without Docker.
 - Postgres with Drizzle migrations, and separate owner and app users.
 - Docker image, Compose stack, and dev container.

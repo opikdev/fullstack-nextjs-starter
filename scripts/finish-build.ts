@@ -1,4 +1,4 @@
-import { cp } from 'node:fs/promises';
+import { cp, rm } from 'node:fs/promises';
 import { build } from 'esbuild';
 
 const output = '.next/standalone';
@@ -21,3 +21,6 @@ await build({
   },
 });
 await cp('migrations', `${output}/migrations`, { recursive: true });
+
+// Next.js copies these in. Settings, and the secrets in them, come from the server instead.
+for (const file of ['.env', '.env.production']) await rm(`${output}/${file}`, { force: true });

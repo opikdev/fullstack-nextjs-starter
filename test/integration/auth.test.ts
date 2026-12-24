@@ -1,36 +1,69 @@
+import { eq } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
+import { getDb } from '@/db/client';
+import { sessions, users } from '@/db/schema';
+import { getUser } from '@/features/auth/user';
+import { sendEmailLater } from '@/lib/email';
 import {
   callAuth,
+  choosePassword,
   cookieFrom,
   emailTo,
-  followLink,
   newEmail,
   password,
   signIn,
   signUp,
 } from '../helpers';
 
+let pageCookie = '';
+vi.mock('next/headers', () => ({ headers: async () => new Headers({ cookie: pageCookie }) }));
 vi.mock('@/lib/email', { spy: true });
 
 const session = async (cookie: string) =>
   (await callAuth('/get-session', undefined, { cookie })).json();
 
-describe('sign-up', () => {
-  it('needs a confirmed email address before sign-in works', async () => {
-    const email = newEmail();
-    await callAuth('/sign-up/email', { name: 'Ada', email, password });
-    const early = await callAuth('/sign-in/email', { email, password });
-    expect(early.status).toBe(403);
-    expect(cookieFrom(early)).toBe('');
+const changed = 'a-brand-new-password';
 
-    const confirmed = await followLink(await emailTo(email, 'Confirm your email address'));
-    expect(cookieFrom(confirmed)).toBe('');
+async function requestReset(email: string) {
+  const sent = vi.mocked(sendEmailLater).mock.calls.length;
+  await callAuth('/request-password-reset', { email, redirectTo: '/reset-password' });
+  await vi.waitFor(() => expect(vi.mocked(sendEmailLater).mock.calls.length).toBeGreaterThan(sent));
+  return emailTo(email, 'Reset your password');
+}
+
+const changePassword = (cookie: string, currentPassword: string, newPassword: string) =>
+  callAuth(
+    '/change-password',
+    { currentPassword, newPassword, revokeOtherSessions: true },
+    { cookie },
+  );
+
+describe('sign-up', () => {
+  it('lets only the owner of the email address choose the password', async () => {
+    const email = newEmail();
+    const attacker = 'password-of-an-attacker';
+    await callAuth('/sign-up/email', { name: 'Eve', email, password: attacker });
+    expect((await callAuth('/sign-in/email', { email, password: attacker })).status).toBe(401);
+
+    const link = await emailTo(email, 'Finish creating your account');
+    expect((await choosePassword(link, password)).status).toBe(200);
+    expect((await callAuth('/sign-in/email', { email, password: attacker })).status).toBe(401);
     expect((await session(await signIn(email))).user.email).toBe(email);
+  });
+
+  it('sends another link when someone signs up again before choosing a password', async () => {
+    const email = newEmail();
+    await callAuth('/sign-up/email', { name: 'Ada', email });
+    const first = await emailTo(email, 'Finish creating your account');
+    await callAuth('/sign-up/email', { name: 'Ada', email });
+    await vi.waitFor(async () =>
+      expect(await emailTo(email, 'Finish creating your account')).not.toBe(first),
+    );
   });
 
   it('answers the same way when the email address is taken, and tells its owner', async () => {
     const taken = await signUp();
-    const body = { name: 'Eve', password: 'another-long-password' };
+    const body = { name: 'Eve' };
     const attempt = async (email: string) => {
       const response = await callAuth('/sign-up/email', { ...body, email });
       const { token, user } = await response.json();
@@ -41,13 +74,19 @@ describe('sign-up', () => {
     await signIn(taken);
   });
 
-  it('rejects short passwords', async () => {
-    const response = await callAuth('/sign-up/email', {
-      name: 'Ada',
-      email: newEmail(),
-      password: 'elevenchars',
-    });
-    expect(response.status).toBe(400);
+  it('rejects short passwords and oversized input', async () => {
+    const email = newEmail();
+    await callAuth('/sign-up/email', { name: 'Ada', email });
+    const link = await emailTo(email, 'Finish creating your account');
+    expect((await choosePassword(link, 'elevenchars')).status).toBe(400);
+
+    const long = 'x'.repeat(10_000);
+    const attempts = [
+      callAuth('/sign-up/email', { name: long, email: newEmail() }),
+      callAuth('/sign-in/email', { email: `${long}@example.com`, password }),
+      callAuth('/sign-in/email', { email: 'not-an-email', password }),
+    ];
+    for (const response of await Promise.all(attempts)) expect(response.status).toBe(400);
   });
 });
 
@@ -112,20 +151,28 @@ describe('password reset', () => {
     for (let guess = 0; guess < 11; guess += 1) {
       await callAuth('/sign-in/email', { email, password: 'wrong-password' });
     }
-    await callAuth('/request-password-reset', { email, redirectTo: '/reset-password' });
-    const landing = await followLink(await emailTo(email, 'Reset your password'));
-    const token = new URL(landing.headers.get('location') ?? '', 'http://x').searchParams.get(
-      'token',
-    );
-    const newPassword = 'a-brand-new-password';
-    expect((await callAuth('/reset-password', { token, newPassword })).status).toBe(200);
+    const link = await requestReset(email);
+    expect((await choosePassword(link, changed)).status).toBe(200);
     expect(await session(cookie)).toBeNull();
-    await signIn(email, newPassword);
-    expect((await callAuth('/reset-password', { token, newPassword })).status).toBe(400);
+    await signIn(email, changed);
+  });
+
+  it('turns off every link that was sent before', async () => {
+    const email = await signUp();
+    const older = await requestReset(email);
+    const newer = await requestReset(email);
+    expect((await choosePassword(newer, changed)).status).toBe(200);
+    for (const used of [newer, older]) {
+      expect((await choosePassword(used, 'password-of-an-attacker')).status).toBe(400);
+    }
+
+    const leaked = await requestReset(email);
+    await changePassword(await signIn(email, changed), changed, password);
+    expect((await choosePassword(leaked, 'password-of-an-attacker')).status).toBe(400);
+    await signIn(email);
   });
 
   it('answers the same way for an unknown address, and sends nothing', async () => {
-    const { sendEmailLater } = await import('@/lib/email');
     const known = await signUp();
     const answers = [];
     for (const email of [known, newEmail()]) {
@@ -152,23 +199,33 @@ describe('sessions', () => {
   it('ends the other sessions when the password changes', async () => {
     const email = await signUp();
     const [here, elsewhere] = [await signIn(email), await signIn(email)];
-    const changed = await callAuth(
-      '/change-password',
-      {
-        currentPassword: password,
-        newPassword: 'a-brand-new-password',
-        revokeOtherSessions: true,
-      },
-      { cookie: here },
-    );
-    expect(changed.status).toBe(200);
+    const response = await changePassword(here, password, changed);
+    expect(response.status).toBe(200);
     expect(await session(elsewhere)).toBeNull();
-    expect((await session(cookieFrom(changed))).user.email).toBe(email);
+    expect((await session(cookieFrom(response))).user.email).toBe(email);
   });
 
   it('ends the session on the server at sign-out', async () => {
     const cookie = await signIn(await signUp());
     await callAuth('/sign-out', {}, { cookie });
     expect(await session(cookie)).toBeNull();
+  });
+
+  it('are renewed by the browser check, not used up by a page', async () => {
+    const email = await signUp();
+    pageCookie = await signIn(email);
+    const [user] = await getDb().select().from(users).where(eq(users.email, email));
+    const twoDaysOld = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
+    const own = eq(sessions.userId, user?.id ?? '');
+    await getDb().update(sessions).set({ expiresAt: twoDaysOld }).where(own);
+
+    expect((await getUser())?.email).toBe(email);
+    const [afterPage] = await getDb().select().from(sessions).where(own);
+    expect(afterPage?.expiresAt).toEqual(twoDaysOld);
+
+    const check = await callAuth('/get-session', undefined, { cookie: pageCookie });
+    expect(check.headers.get('set-cookie')).toMatch(/session_token=.*Max-Age=604800/);
+    const [afterCheck] = await getDb().select().from(sessions).where(own);
+    expect(afterCheck?.expiresAt.getTime()).toBeGreaterThan(twoDaysOld.getTime());
   });
 });

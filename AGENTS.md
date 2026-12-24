@@ -26,7 +26,7 @@ A production-ready Next.js app: accounts, Postgres, and email, with one command 
 - Run `pnpm verify` before committing or calling work done. For changes to pages, forms, or startup, run `pnpm build && pnpm test:e2e` too.
 - If the check blocks you, fix the cause. Never edit `.agents/check.sh`, `.githooks/`, or the harness workflow to get past it, and never use `--no-verify`. If the request can't be done without that, stop and ask.
 - After cloning, run `git config core.hooksPath .githooks` once to turn on the hook. It runs `.agents/check.sh` only, so still run `pnpm verify`.
-- Read and write each feature's data in its `data.ts`. Every function there calls `requireUser()` itself and filters by that user's ID. Tests enforce this.
+- Read and write each feature's data in its `data.ts`. Every function there calls `requireUser()` itself and filters by that user's ID. A test checks for the call, but not for the filter, so test each feature with a second user.
 - Treat a Server Action as a public endpoint: check its input with a Zod schema, and never trust an ID or a user from its arguments.
 - Put signed-in pages in `src/app/(app)/`, and add each folder to the matcher in `src/proxy.ts`. A test enforces this.
 - Read `cookies()`, `headers()`, `params`, `searchParams`, and the user inside a component wrapped in `<Suspense>`. The build fails otherwise.

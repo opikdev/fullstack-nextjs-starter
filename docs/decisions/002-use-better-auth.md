@@ -2,7 +2,7 @@
 
 - **Status**: accepted
 - **Context**: Accounts need sign-up, email confirmation, password reset, and rate limits. Writing these by hand is easy to get wrong, and a hosted service adds a cost and an account to set up before the app runs.
-- **Decision**: Use Better Auth, with its tables in our own schema. Confirming an email address doesn't sign the person in, because someone else may have started the sign-up with their own password.
+- **Decision**: Use Better Auth, with its tables in our own schema. Sign-up takes no password. The person chooses it from the emailed link, so nobody can set a password for an address that isn't theirs and wait for its owner to confirm it.
 - **Consequences**:
   - The app runs with no outside service, and the user data stays in our database.
   - Social sign-in, passkeys, and organizations are plugins or settings.

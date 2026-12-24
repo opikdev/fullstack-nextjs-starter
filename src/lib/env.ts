@@ -26,7 +26,7 @@ const schema = z
       context.addIssue({
         code: 'custom',
         path: [name],
-        message: 'Required in production, because new accounts must confirm their email address',
+        message: 'Required in production, because new accounts start from an emailed link',
       });
     }
   });

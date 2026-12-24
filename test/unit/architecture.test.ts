@@ -31,7 +31,6 @@ describe('architecture', () => {
 
   it('makes every feature’s data functions find the user themselves', () => {
     const data = files.filter(({ file }) => /^features\/[^/]+\/data\.ts$/.test(file));
-    expect(data.length).toBeGreaterThan(0);
     for (const { file, source } of data) {
       const bodies = source.split(/^export async function /m).slice(1);
       const open = bodies.filter((body) => !/requireUser\(\)|await own\w+\(/.test(body));

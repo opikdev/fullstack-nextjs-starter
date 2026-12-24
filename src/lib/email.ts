@@ -1,9 +1,9 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { after } from 'next/server';
 import { createTransport, type Transporter } from 'nodemailer';
 import { getEnv } from './env';
+import { later } from './later';
 
 export interface Email {
   to: string;
@@ -50,13 +50,6 @@ export async function sendEmail(email: Email): Promise<void> {
   await writeFile(`${outboxFolder}/${name}`, JSON.stringify({ ...email, sentAt }));
 }
 
-// Sends after the response, so its timing doesn't reveal whether an account exists.
 export function sendEmailLater(email: Email): void {
-  after(async () => {
-    try {
-      await sendEmail(email);
-    } catch (error) {
-      console.error(`Could not send "${email.subject}":`, error);
-    }
-  });
+  later(`Sending "${email.subject}"`, () => sendEmail(email));
 }

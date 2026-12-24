@@ -3,5 +3,7 @@ export function safeReturnPath(path: string | null | undefined, fallback = '/not
   if (!path?.startsWith('/')) return fallback;
   const base = 'http://app.invalid';
   const url = URL.parse(path, base);
-  return url?.origin === base ? `${url.pathname}${url.search}` : fallback;
+  // A cleaned-up path can start with // again, such as /.//evil.example, which is another site.
+  if (url?.origin !== base || url.pathname.startsWith('//')) return fallback;
+  return url.pathname + url.search;
 }

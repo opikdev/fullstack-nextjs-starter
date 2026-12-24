@@ -8,19 +8,8 @@ import { SignInForm } from '@/features/auth/components';
 export const metadata: Metadata = { title: 'Sign in' };
 
 async function Message({ searchParams }: Pick<PageProps<'/sign-in'>, 'searchParams'>) {
-  const params = await searchParams;
-  return (
-    <>
-      {params.error ? (
-        <Alert variant="destructive">
-          That link is invalid or has expired. Sign in to get a new one.
-        </Alert>
-      ) : (
-        params.verified && <Alert role="status">Email address confirmed. You can sign in.</Alert>
-      )}
-      {params.reset && <Alert role="status">Password saved. Sign in with it.</Alert>}
-    </>
-  );
+  const { reset } = await searchParams;
+  return reset ? <Alert role="status">Password saved. Sign in with it.</Alert> : null;
 }
 
 export default function SignInPage({ searchParams }: PageProps<'/sign-in'>) {

@@ -52,11 +52,16 @@ export function followLink(email: emails.Email): Promise<Response> {
   return callAuth(url.pathname.replace('/api/auth', '') + url.search);
 }
 
+export async function choosePassword(email: emails.Email, newPassword: string): Promise<Response> {
+  const landing = await followLink(email);
+  const { searchParams } = new URL(landing.headers.get('location') ?? '', 'http://localhost');
+  return callAuth('/reset-password', { token: searchParams.get('token') ?? '', newPassword });
+}
+
 export async function signUp(email = newEmail()): Promise<string> {
-  const body = { name: 'Ada', email, password, callbackURL: '/sign-in?verified=1' };
-  expect((await callAuth('/sign-up/email', body)).status).toBe(200);
-  const link = await emailTo(email, 'Confirm your email address');
-  expect((await followLink(link)).headers.get('location')).toBe('/sign-in?verified=1');
+  expect((await callAuth('/sign-up/email', { name: 'Ada', email })).status).toBe(200);
+  const link = await emailTo(email, 'Finish creating your account');
+  expect((await choosePassword(link, password)).status).toBe(200);
   return email;
 }
 

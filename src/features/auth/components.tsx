@@ -18,7 +18,6 @@ import {
 import { useAuthForm } from './use-auth-form';
 
 const formClass = 'space-y-5';
-const verifiedPath = '/sign-in?verified=1';
 
 function Field({
   label,
@@ -58,25 +57,18 @@ export function SignUpForm() {
   const [sentTo, setSentTo] = useState<string>();
   const { form, errors, formError, pending } = useAuthForm(
     signUpSchema,
-    (values) => authClient.signUp.email({ ...values, callbackURL: verifiedPath }),
+    // Without a password, because it's chosen from the emailed link.
+    (body) => authClient.$fetch('/sign-up/email', { method: 'POST', body }),
     ({ email }) => setSentTo(email),
   );
   if (sentTo) {
-    return <CheckInbox>{`We sent a link to ${sentTo}. Open it to finish.`}</CheckInbox>;
+    return <CheckInbox>{`We sent a link to ${sentTo}. Open it to choose a password.`}</CheckInbox>;
   }
   return (
     <form {...form} className={formClass}>
       <FormError>{formError}</FormError>
       <Field label="Name" name="name" autoComplete="name" error={errors.name} />
       <Field label="Email" name="email" type="email" autoComplete="email" error={errors.email} />
-      <Field
-        label="Password"
-        hint="Use 12 characters or more."
-        name="password"
-        type="password"
-        autoComplete="new-password"
-        error={errors.password}
-      />
       <Button type="submit" disabled={pending} className="w-full">
         {pending ? 'Creating account…' : 'Create account'}
       </Button>
@@ -87,12 +79,7 @@ export function SignUpForm() {
 export function SignInForm() {
   const { form, errors, formError, pending } = useAuthForm(
     signInSchema,
-    async (values) => {
-      const result = await authClient.signIn.email({ ...values, callbackURL: verifiedPath });
-      if (result.error?.code !== 'EMAIL_NOT_VERIFIED') return result;
-      const message = 'Confirm your email address first. We sent you a new link.';
-      return { error: { status: 403, message } };
-    },
+    (values) => authClient.signIn.email(values),
     // A full page load, so nothing from before sign-in stays in memory.
     () => {
       const next = new URLSearchParams(window.location.search).get('next');
@@ -150,7 +137,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
     <form {...form} className={formClass}>
       <FormError>{formError}</FormError>
       <Field
-        label="New password"
+        label="Password"
         hint="Use 12 characters or more."
         name="newPassword"
         type="password"
@@ -158,7 +145,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
         error={errors.newPassword}
       />
       <Button type="submit" disabled={pending} className="w-full">
-        {pending ? 'Saving…' : 'Save new password'}
+        {pending ? 'Saving…' : 'Save password'}
       </Button>
     </form>
   );

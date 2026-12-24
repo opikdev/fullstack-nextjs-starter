@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { SignOutButton } from '@/features/auth/components';
+import { KeepSignedIn } from '@/features/auth/keep-signed-in';
 import { appName } from '@/lib/app';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto max-w-2xl px-4">
+      <KeepSignedIn />
       <header className="flex items-center justify-between gap-4 border-b border-border py-4">
         <Link href="/notes" className="font-semibold">
           {appName}

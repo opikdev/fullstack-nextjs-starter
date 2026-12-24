@@ -57,15 +57,20 @@ export async function signIn(page: Page, email: string, secret = password) {
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
+export async function choosePassword(page: Page, secret: string) {
+  await field(page, 'Password').fill(secret);
+  await page.getByRole('button', { name: 'Save password' }).click();
+  await expect(page.getByText('Password saved. Sign in with it.')).toBeVisible();
+}
+
 export async function createAccount(page: Page, email = newEmail()): Promise<string> {
   await page.goto('/sign-up');
   await field(page, 'Name').fill('Ada');
   await field(page, 'Email').fill(email);
-  await field(page, 'Password').fill(password);
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByText(`We sent a link to ${email}`)).toBeVisible();
-  await page.goto(await linkFrom(email, 'Confirm your email address'));
-  await expect(page.getByText('Email address confirmed. You can sign in.')).toBeVisible();
+  await page.goto(await linkFrom(email, 'Finish creating your account'));
+  await choosePassword(page, password);
   await signIn(page, email);
   await expect(page.getByRole('heading', { name: 'Your notes' })).toBeVisible();
   return email;

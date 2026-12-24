@@ -6,7 +6,7 @@ import { Alert } from '@/components/ui/alert';
 import { ResetPasswordForm } from '@/features/auth/components';
 import { firstValue } from '@/lib/search-params';
 
-export const metadata: Metadata = { title: 'Choose a new password' };
+export const metadata: Metadata = { title: 'Choose a password' };
 
 async function ResetPassword({ searchParams }: Pick<PageProps<'/reset-password'>, 'searchParams'>) {
   const token = firstValue((await searchParams).token);
@@ -24,7 +24,7 @@ async function ResetPassword({ searchParams }: Pick<PageProps<'/reset-password'>
 export default function ResetPasswordPage({ searchParams }: PageProps<'/reset-password'>) {
   return (
     <>
-      <PageHeading>Choose a new password</PageHeading>
+      <PageHeading>Choose a password</PageHeading>
       <Suspense fallback={<p>Checking your link…</p>}>
         <ResetPassword searchParams={searchParams} />
       </Suspense>

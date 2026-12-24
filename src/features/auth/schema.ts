@@ -2,7 +2,11 @@ import { z } from 'zod/mini';
 
 const email = z
   .string()
-  .check(z.trim(), z.email('Enter an email address, such as you@example.com.'));
+  .check(
+    z.trim(),
+    z.email('Enter an email address, such as you@example.com.'),
+    z.maxLength(254, 'Use 254 characters or fewer.'),
+  );
 const newPassword = z
   .string()
   .check(
@@ -20,7 +24,6 @@ export const signUpSchema = z.object({
       z.maxLength(100, 'Use 100 characters or fewer.'),
     ),
   email,
-  password: newPassword,
 });
 export const signInSchema = z.object({ email, password: currentPassword });
 export const forgotPasswordSchema = z.object({ email });

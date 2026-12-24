@@ -18,7 +18,7 @@ it('the app’s database user cannot change the schema', async () => {
     await expect(client.query('create table intruder (id int)')).rejects.toThrow(
       'permission denied',
     );
-    await expect(client.query('drop table notes')).rejects.toThrow('must be owner');
+    await expect(client.query('drop table users')).rejects.toThrow('must be owner');
   } finally {
     await client.end();
   }

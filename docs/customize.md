@@ -47,4 +47,5 @@ Call `sendEmailLater()` from `src/lib/email.ts`. It sends after the response, an
 2. Remove `notes` from `src/db/schema.ts` and `src/db/seed.ts`, then run `pnpm db:generate --name remove_notes`.
 3. Remove `/notes/:path*` from `src/proxy.ts`, and update `test/unit/proxy.test.ts`.
 4. Point the links to `/notes` at your own page. They're in `src/app/page.tsx`, `src/app/(app)/layout.tsx`, and `src/features/auth/return-path.ts`.
-5. Update the browser tests that look for "Your notes", then run `pnpm verify` and `pnpm test:e2e`.
+5. Change `/notes` in `test/unit/return-path.test.ts` to the same page.
+6. Update the browser tests in `e2e/` that look for "Your notes" or "Open your notes", then run `pnpm verify` and `pnpm test:e2e`.

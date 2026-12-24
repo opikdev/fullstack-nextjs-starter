@@ -38,9 +38,9 @@ Next.js rejects Server Actions called from another site.
 
 [Better Auth](https://www.better-auth.com) handles accounts, with its tables in `src/db/schema.ts`. Forms call its endpoints under `/api/auth/`, so its rate limits and origin checks apply.
 
-- New accounts confirm their email address before they can sign in.
-- Sessions last 7 days in the database, and renew with use. The cookie can't be read by scripts.
-- A password reset ends every session. Changing a password ends the other ones.
+- Sign-up asks for a name and an email address. The person chooses a password from the link in the email, which also confirms the address.
+- Sessions last 7 days from the last day of use. `KeepSignedIn` in the `(app)` layout renews them. Scripts can't read the cookie.
+- A password reset ends every session. Changing a password ends the other ones. Both turn off any reset links sent before.
 - Sign-up and password reset answer the same way whether or not an account exists.
 - Each network can try to sign in 3 times in 10 seconds. Each account allows 10 wrong guesses in 15 minutes from anywhere, and a password reset lifts that limit.
 
