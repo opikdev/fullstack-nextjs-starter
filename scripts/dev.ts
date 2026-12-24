@@ -1,12 +1,11 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { isPortFree, type LocalPostgres, startPostgres } from './postgres.ts';
 
 const defaultPort = 3000;
-const readyTimeoutMs = 120_000;
 
 const shellPort = process.env.PORT;
 if (existsSync('.env')) process.loadEnvFile('.env');
@@ -42,17 +41,41 @@ async function localSecret(): Promise<string> {
   return secret;
 }
 
-async function announce(url: string, demo: boolean) {
-  const deadline = Date.now() + readyTimeoutMs;
-  while (!stopping && Date.now() < deadline) {
-    const response = await fetch(`${url}/readyz`).catch(() => undefined);
-    if (response?.ok) {
-      const account = demo ? '\nSign in as demo@example.com with demo-password-123' : '';
-      console.log(`\nApp ready on ${url}${account}\nRead sent emails on ${url}/dev/emails\n`);
-      return;
-    }
-    await new Promise((done) => setTimeout(done, 300));
+// Next.js writes its port here once it listens. Without this check, another copy of the project
+// that took the same port first would look like this one.
+async function isListening(port: number, since: number): Promise<boolean> {
+  const file = '.next/dev/lock';
+  const [text, info] = await Promise.all([
+    readFile(file, 'utf8').catch(() => ''),
+    stat(file).catch(() => undefined),
+  ]);
+  return Boolean(info && info.mtimeMs >= since && text.includes(`"port":${port}`));
+}
+
+async function serve(port: number, env: NodeJS.ProcessEnv) {
+  const url = `http://localhost:${port}`;
+  const since = Date.now();
+  let ready = false;
+  let exited = false;
+  const next = createRequire(import.meta.url).resolve('next/dist/bin/next');
+  const finished = start([next, 'dev', '--port', String(port)], {
+    ...env,
+    APP_URL: env.APP_URL || url,
+  }).finally(() => {
+    exited = true;
+  });
+
+  while (!exited && !ready) {
+    await new Promise((done) => setTimeout(done, 200));
+    if (!(await isListening(port, since))) continue;
+    ready = (await fetch(`${url}/readyz`).catch(() => undefined))?.ok ?? false;
   }
+  if (ready) {
+    const account = postgres ? '\nSign in as demo@example.com with demo-password-123' : '';
+    const inbox = env.SMTP_URL ? '' : `\nRead sent emails on ${url}/dev/emails`;
+    console.log(`\nApp ready on ${url}${account}${inbox}\n`);
+  }
+  return { ready, code: await finished };
 }
 
 // A port set in the shell is a request, so a taken one is an error. Otherwise try the next one.
@@ -85,13 +108,13 @@ async function main(): Promise<number> {
   }
   if (stopping) return 0;
 
-  const port = await choosePort();
-  const url = `http://localhost:${port}`;
-  env.APP_URL ||= url;
-  void announce(url, postgres !== undefined);
-  const next = createRequire(import.meta.url).resolve('next/dist/bin/next');
-  const code = await start([next, 'dev', '--port', String(port)], env);
-  return stopping ? 0 : code;
+  while (true) {
+    const port = await choosePort();
+    const { ready, code } = await serve(port, env);
+    if (stopping) return 0;
+    // Another copy started at the same moment and took the port first, so try the next one.
+    if (ready || code === 0 || shellPort || (await isPortFree(port))) return code;
+  }
 }
 
 try {
