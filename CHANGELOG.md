@@ -4,6 +4,8 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
 ### Added
 
 - People can delete their account and all their data from the settings page, after typing their password. Wrong passwords count toward the sign-in limit. See [Decision 005](docs/decisions/005-delete-accounts-at-once.md).
