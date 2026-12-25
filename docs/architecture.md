@@ -12,6 +12,7 @@ One Next.js app serves the pages, the Server Actions, and the auth endpoints. Po
 | `src/app/healthz/`, `src/app/readyz/` | Health checks. `readyz` also checks the database |
 | `src/app/dev/` | The email inbox for development. `*.dev.tsx` files aren't in production builds |
 | `src/features/auth/` | Auth settings, forms, and `requireUser()` |
+| `src/features/account/` | Deleting an account |
 | `src/features/notes/` | The sample feature |
 | `src/components/` | Shared components. `ui/` comes from shadcn/ui |
 | `src/db/` | Schema, connection, migration runner, and demo data |
@@ -43,6 +44,7 @@ Next.js rejects Server Actions called from another site.
 - A password reset ends every session. Changing a password ends the other ones. Both turn off any reset links sent before.
 - Sign-up and password reset answer the same way whether or not an account exists.
 - Each network can try to sign in 3 times in 10 seconds. Each account allows 10 wrong guesses in 15 minutes from anywhere, and a password reset lifts that limit.
+- Deleting an account asks for the password, and wrong ones count toward the same limit. It deletes the user's row at once, and the database removes everything that points to it. See [Decision 005](decisions/005-delete-accounts-at-once.md).
 
 ## Database users
 

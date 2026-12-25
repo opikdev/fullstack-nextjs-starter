@@ -12,7 +12,7 @@ Edit the colors, corner radius, and font in `src/app/globals.css`. The app follo
 
 Follow `src/features/notes/`:
 
-1. Add a table to `src/db/schema.ts` with a `userId` column and an index that starts with it. Then create the migration:
+1. Add a table to `src/db/schema.ts` with `userId: userId()`, which deletes its rows together with their user, and an index that starts with it. Then create the migration:
 
    ```sh
    pnpm db:generate --name add_projects
@@ -36,6 +36,8 @@ socialProviders: {
 ```
 
 Then call `authClient.signIn.social({ provider: 'github', callbackURL: '/notes' })` from a button. See [Better Auth's providers](https://www.better-auth.com/docs/authentication/github).
+
+People who only sign in this way have no password, and deleting an account asks for one. They can set one with **Forgot password?**, or you can change `checkPassword()` in `src/features/auth/user.ts` to ask for a recent sign-in instead.
 
 ## Send another email
 

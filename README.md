@@ -8,7 +8,7 @@ A production-ready Next.js app with the UI and server together: pages render on 
 ## Features
 
 - **One command to run:** `pnpm dev` starts the app, its own Postgres, demo data, and an email inbox. No Docker, accounts, or settings file.
-- **Accounts that are finished:** sign-up by email link, password reset, password changes, and sign-in limits, with [Better Auth](https://www.better-auth.com).
+- **Accounts that are finished:** sign-up by email link, password reset, password changes, sign-in limits, and account deletion, with [Better Auth](https://www.better-auth.com).
 - **Current Next.js:** version 16 with Server Components, Server Actions, and pages that show at once while personal data loads.
 - **Private by default:** every query finds the signed-in user itself, so one user can't reach another's data. Tests try it with a second user.
 - **UI you own:** Tailwind CSS 4 and shadcn/ui components, with light and dark colors and accessibility tests.

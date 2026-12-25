@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { PageHeading } from '@/components/page-heading';
+import { DeleteAccount } from '@/features/account/delete-account';
 import { ChangePasswordForm } from '@/features/auth/components';
 import { requireUser } from '@/features/auth/user';
 
@@ -23,6 +24,12 @@ export default function SettingsPage() {
           Change your password
         </h2>
         <ChangePasswordForm />
+      </section>
+      <section aria-labelledby="delete-heading" className="max-w-sm space-y-5">
+        <h2 id="delete-heading" className="text-lg font-semibold">
+          Delete your account
+        </h2>
+        <DeleteAccount />
       </section>
     </>
   );
