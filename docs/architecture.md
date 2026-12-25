@@ -9,6 +9,7 @@ One Next.js app serves the pages, the Server Actions, and the auth endpoints. Po
 | `src/app/(auth)/` | Sign-in, sign-up, and password reset pages |
 | `src/app/(app)/` | Pages that need a signed-in user |
 | `src/app/api/auth/` | Better Auth's endpoints |
+| `src/app/sign-out/` | Where the **Sign out** button posts. It's a plain form, so it works before the page's scripts load |
 | `src/app/healthz/`, `src/app/readyz/` | Health checks. `readyz` also checks the database |
 | `src/app/dev/` | The email inbox for development. `*.dev.tsx` files aren't in production builds |
 | `src/features/auth/` | Auth settings, forms, and `requireUser()` |
@@ -37,7 +38,7 @@ Next.js rejects Server Actions called from another site.
 
 ## How sign-in works
 
-[Better Auth](https://www.better-auth.com) handles accounts, with its tables in `src/db/schema.ts`. Forms call its endpoints under `/api/auth/`, so its rate limits and origin checks apply.
+[Better Auth](https://www.better-auth.com) handles accounts, with its tables in `src/db/schema.ts`. Forms call its endpoints under `/api/auth/`, so its rate limits and origin checks apply. Signing out has its own route, which checks the origin itself.
 
 - Sign-up asks for a name and an email address. The person chooses a password from the link in the email, which also confirms the address.
 - Sessions last 7 days from the last day of use. `KeepSignedIn` in the `(app)` layout renews them. Scripts can't read the cookie.
