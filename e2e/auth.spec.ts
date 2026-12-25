@@ -68,6 +68,27 @@ test('changes the password from settings', async ({ page }) => {
   await expect(field(page, 'Current password')).toHaveValue('');
 });
 
+test('deletes an account', async ({ page }) => {
+  await createAccount(page);
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await field(page, 'Password to confirm').fill('wrong-password');
+  await page.getByRole('button', { name: 'Delete account' }).click();
+  await expect(page.getByText('That password is wrong.')).toBeVisible();
+  await expect(field(page, 'Password to confirm')).toBeFocused();
+  await expectAccessible(page);
+  await page.getByRole('link', { name: 'Notes', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Your notes' })).toBeVisible();
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await expect(field(page, 'Password to confirm')).toBeVisible();
+  await expect(page.getByText('That password is wrong.').filter({ visible: true })).toHaveCount(0);
+
+  await field(page, 'Password to confirm').fill(password);
+  await page.getByRole('button', { name: 'Delete account' }).click();
+  await expect(page.getByRole('link', { name: 'Create account' })).toBeVisible();
+  await page.goto('/notes');
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+});
+
 test.describe('mistakes', () => {
   test.use({ allowedErrors: [/status of 401/] });
 

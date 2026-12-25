@@ -1,8 +1,10 @@
 import 'server-only';
+import { APIError } from 'better-auth/api';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { getAuth } from './server';
+import { clearSignInAttempts, countSignInAttempt } from './sign-in-limit';
 
 export interface User {
   id: string;
@@ -26,4 +28,20 @@ export const getUser = cache(async (): Promise<User | null> => {
 
 export async function requireUser(): Promise<User> {
   return (await getUser()) ?? redirect('/sign-in');
+}
+
+// For changes that can't be undone. Counts towards the same limit as signing in.
+export async function checkPassword(
+  email: string,
+  password: string,
+): Promise<'correct' | 'wrong-password' | 'too-many'> {
+  if (!(await countSignInAttempt(email))) return 'too-many';
+  try {
+    await getAuth().api.verifyPassword({ body: { password }, headers: await headers() });
+  } catch (error) {
+    if (error instanceof APIError) return 'wrong-password';
+    throw error;
+  }
+  await clearSignInAttempts(email);
+  return 'correct';
 }

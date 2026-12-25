@@ -4,6 +4,11 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added
+
+- People can delete their account and all their data from the settings page, after typing their password. Wrong passwords count toward the sign-in limit. See [Decision 005](docs/decisions/005-delete-accounts-at-once.md).
+- A test that fails when a foreign key to `users` would stop someone from deleting their account.
+
 ## [0.1.2] - 2026-12-24
 
 ### Fixed
